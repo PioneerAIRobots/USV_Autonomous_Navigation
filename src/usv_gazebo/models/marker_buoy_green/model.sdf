@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <!-- IALA lateral "conical" buoy (starboard hand, green). -->
+  <model name="marker_buoy_green">
+    <link name="link">
+      <inertial>
+        <pose>0 0 -0.35 0 0 0</pose>
+        <mass>180</mass>
+        <inertia><ixx>45</ixx><iyy>45</iyy><izz>14</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+      </inertial>
+      <collision name="body">
+        <pose>0 0 0.1 0 0 0</pose>
+        <geometry><cylinder><radius>0.45</radius><length>1.6</length></cylinder></geometry>
+      </collision>
+      <collision name="cone">
+        <pose>0 0 1.2 0 0 0</pose>
+        <geometry><cylinder><radius>0.3</radius><length>0.6</length></cylinder></geometry>
+      </collision>
+      <visual name="body">
+        <pose>0 0 0.1 0 0 0</pose>
+        <geometry><cylinder><radius>0.45</radius><length>1.6</length></cylinder></geometry>
+        <material><ambient>0.03 0.4 0.12 1</ambient><diffuse>0.05 0.55 0.18 1</diffuse><specular>0.2 0.2 0.2 1</specular></material>
+      </visual>
+      <visual name="cone1">
+        <pose>0 0 1.0 0 0 0</pose>
+        <geometry><cylinder><radius>0.36</radius><length>0.2</length></cylinder></geometry>
+        <material><ambient>0.03 0.4 0.12 1</ambient><diffuse>0.05 0.55 0.18 1</diffuse></material>
+      </visual>
+      <visual name="cone2">
+        <pose>0 0 1.2 0 0 0</pose>
+        <geometry><cylinder><radius>0.25</radius><length>0.2</length></cylinder></geometry>
+        <material><ambient>0.03 0.4 0.12 1</ambient><diffuse>0.05 0.55 0.18 1</diffuse></material>
+      </visual>
+      <visual name="cone3">
+        <pose>0 0 1.4 0 0 0</pose>
+        <geometry><cylinder><radius>0.13</radius><length>0.2</length></cylinder></geometry>
+        <material><ambient>0.03 0.4 0.12 1</ambient><diffuse>0.05 0.55 0.18 1</diffuse></material>
+      </visual>
+      <visual name="light">
+        <pose>0 0 1.6 0 0 0</pose>
+        <geometry><sphere><radius>0.07</radius></sphere></geometry>
+        <material><ambient>0.2 1 0.2 1</ambient><diffuse>0.2 1 0.2 1</diffuse><emissive>0.1 1 0.1 1</emissive></material>
+      </visual>
+    </link>
+    <plugin name="buoyancy" filename="libusv_wave_buoyancy_plugin.so">
+      <link_name>link</link_name>
+      <radius>0.45</radius>
+      <height>1.6</height>
+      <bottom_offset>-0.7</bottom_offset>
+      <buoyancy_point>0.3</buoyancy_point>
+      <linear_damping>400</linear_damping>
+      <angular_damping>120</angular_damping>
+      <mooring_stiffness>60</mooring_stiffness>
+    </plugin>
+  </model>
+</sdf>

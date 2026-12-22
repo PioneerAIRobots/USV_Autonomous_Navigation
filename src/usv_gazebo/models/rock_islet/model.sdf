@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <!-- Small rocky islet with a navigation beacon. Collision extends below the waterline. -->
+  <model name="rock_islet">
+    <static>true</static>
+    <link name="link">
+      <collision name="c0"><pose>0 0 -2 0 0 0</pose><geometry><cylinder><radius>7.5</radius><length>4.6</length></cylinder></geometry></collision>
+      <collision name="c1"><pose>1.5 -1 1.2 0 0 0</pose><geometry><sphere><radius>4.0</radius></sphere></geometry></collision>
+      <collision name="c2"><pose>-3 2.5 0.4 0 0 0</pose><geometry><sphere><radius>3.2</radius></sphere></geometry></collision>
+      <collision name="c3"><pose>4.5 3 0 0 0 0</pose><geometry><sphere><radius>2.5</radius></sphere></geometry></collision>
+      <collision name="beacon"><pose>0 0 6 0 0 0</pose><geometry><cylinder><radius>0.6</radius><length>4</length></cylinder></geometry></collision>
+      <visual name="base"><pose>0 0 -2 0 0 0</pose><geometry><cylinder><radius>7.5</radius><length>4.6</length></cylinder></geometry>
+        <material><ambient>0.22 0.2 0.17 1</ambient><diffuse>0.33 0.3 0.26 1</diffuse></material></visual>
+      <visual name="r1"><pose>1.5 -1 1.2 0 0 0</pose><geometry><sphere><radius>4.0</radius></sphere></geometry>
+        <material><ambient>0.3 0.28 0.24 1</ambient><diffuse>0.42 0.39 0.34 1</diffuse></material></visual>
+      <visual name="r2"><pose>-3 2.5 0.4 0 0 0</pose><geometry><sphere><radius>3.2</radius></sphere></geometry>
+        <material><ambient>0.26 0.24 0.2 1</ambient><diffuse>0.38 0.35 0.3 1</diffuse></material></visual>
+      <visual name="r3"><pose>4.5 3 0 0 0 0</pose><geometry><sphere><radius>2.5</radius></sphere></geometry>
+        <material><ambient>0.28 0.26 0.22 1</ambient><diffuse>0.4 0.37 0.32 1</diffuse></material></visual>
+      <visual name="moss"><pose>1.2 -0.8 4.6 0 0 0</pose><geometry><sphere><radius>1.2</radius></sphere></geometry>
+        <material><ambient>0.2 0.27 0.12 1</ambient><diffuse>0.28 0.38 0.16 1</diffuse></material></visual>
+      <visual name="beacon"><pose>0 0 6 0 0 0</pose><geometry><cylinder><radius>0.6</radius><length>4</length></cylinder></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material></visual>
+      <visual name="beacon_band"><pose>0 0 6.5 0 0 0</pose><geometry><cylinder><radius>0.62</radius><length>1</length></cylinder></geometry>
+        <material><ambient>0.7 0.05 0.05 1</ambient><diffuse>0.8 0.08 0.08 1</diffuse></material></visual>
+      <visual name="lamp"><pose>0 0 8.2 0 0 0</pose><geometry><sphere><radius>0.35</radius></sphere></geometry>
+        <material><ambient>1 1 0.8 1</ambient><diffuse>1 1 0.8 1</diffuse><emissive>0.9 0.9 0.6 1</emissive></material></visual>
+    </link>
+  </model>
+</sdf>

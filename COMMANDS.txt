@@ -1,0 +1,5 @@
+cd ~/usv_ws && source /opt/ros/humble/setup.bash && colcon build --symlink-install && source install/setup.bash
+
+ros2 launch usv_bringup sim.launch.py lidar_layers:=64 lidar_samples:=1800
+
+ros2 launch usv_bringup sim.launch.py

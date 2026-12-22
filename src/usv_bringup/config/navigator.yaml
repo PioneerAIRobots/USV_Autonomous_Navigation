@@ -1,0 +1,22 @@
+usv_navigator:
+  ros__parameters:
+    use_sim_time: true
+    odom_frame: odom
+    base_frame: base_link
+    odom_topic: /odometry/filtered
+    cloud_topic: /usv/lidar/points
+    grid_size: 300.0          # rolling obstacle map, metres
+    grid_resolution: 0.5
+    plan_resolution: 1.0
+    robot_radius: 3.2         # hard keep-out around obstacles (boat half-length + margin)
+    soft_radius: 8.0          # preferred clearance
+    cruise_speed: 2.0         # m/s (~4 kn)
+    max_speed: 2.5
+    goal_tolerance: 3.0
+    lookahead: 10.0
+    safety_distance: 22.0     # reactive look-ahead along candidate headings
+    evidence_decay: 0.96      # per scan; lets moving vessels clear from the map
+    evidence_hit: 0.45
+    evidence_threshold: 0.6
+    kp_heading: 1.4
+    kd_heading: 0.9

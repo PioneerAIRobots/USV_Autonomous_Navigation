@@ -1,0 +1,318 @@
+<?xml version="1.0"?>
+<!-- 4.9 m twin-hull (catamaran) autonomous surface vehicle, WAM-V class:
+     inflatable pontoons, aluminium deck frame, two electric outboards, sensor mast. -->
+<robot name="usv" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="lidar_layers" default="32"/>
+  <xacro:arg name="lidar_samples" default="900"/>
+  <xacro:arg name="lidar_gpu" default="false"/>
+  <xacro:arg name="camera_width" default="1280"/>
+  <xacro:arg name="camera_height" default="720"/>
+  <xacro:arg name="demo_camera" default="false"/>
+
+  <xacro:include filename="$(find usv_description)/urdf/sensors.xacro"/>
+
+  <xacro:property name="hull_y" value="1.03"/>
+  <xacro:property name="hull_r" value="0.25"/>
+  <xacro:property name="hull_len" value="4.6"/>
+  <xacro:property name="deck_z" value="0.72"/>
+  <xacro:property name="stern_x" value="-2.4"/>
+
+  <material name="pontoon"><color rgba="0.13 0.13 0.15 1"/></material>
+  <material name="alu"><color rgba="0.78 0.79 0.82 1"/></material>
+  <material name="deck"><color rgba="0.35 0.36 0.38 1"/></material>
+  <material name="orange"><color rgba="0.95 0.45 0.05 1"/></material>
+  <material name="motor"><color rgba="0.1 0.1 0.1 1"/></material>
+  <material name="prop"><color rgba="0.75 0.65 0.25 1"/></material>
+
+  <!-- ===== Main body (all hull mass lumped here) ===== -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0.18"/>
+      <mass value="272"/>
+      <inertia ixx="240" iyy="560" izz="660" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+    <!-- deck plate -->
+    <visual>
+      <origin xyz="-0.1 0 ${deck_z}"/>
+      <geometry><box size="2.2 1.5 0.05"/></geometry>
+      <material name="deck"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.1 0 ${deck_z}"/>
+      <geometry><box size="2.2 1.5 0.05"/></geometry>
+    </collision>
+    <!-- cross beams -->
+    <visual>
+      <origin xyz="0.9 0 ${deck_z - 0.04}" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.045" length="${2*hull_y + 0.1}"/></geometry>
+      <material name="alu"/>
+    </visual>
+    <visual>
+      <origin xyz="-1.1 0 ${deck_z - 0.04}" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.045" length="${2*hull_y + 0.1}"/></geometry>
+      <material name="alu"/>
+    </visual>
+    <!-- electronics enclosure (Pelican-style case) -->
+    <visual>
+      <origin xyz="-0.3 0 ${deck_z + 0.18}"/>
+      <geometry><box size="0.65 0.5 0.32"/></geometry>
+      <material name="orange"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.3 0 ${deck_z + 0.18}"/>
+      <geometry><box size="0.65 0.5 0.32"/></geometry>
+    </collision>
+    <!-- battery boxes -->
+    <visual>
+      <origin xyz="-1.4 0.45 ${deck_z + 0.1}"/>
+      <geometry><box size="0.45 0.3 0.2"/></geometry>
+      <material name="motor"/>
+    </visual>
+    <visual>
+      <origin xyz="-1.4 -0.45 ${deck_z + 0.1}"/>
+      <geometry><box size="0.45 0.3 0.2"/></geometry>
+      <material name="motor"/>
+    </visual>
+    <!-- sensor mast -->
+    <visual>
+      <origin xyz="0.6 0 ${deck_z + 0.5}"/>
+      <geometry><cylinder radius="0.035" length="1.0"/></geometry>
+      <material name="alu"/>
+    </visual>
+    <visual>
+      <origin xyz="0.6 0 ${deck_z + 1.0}"/>
+      <geometry><box size="0.22 0.22 0.02"/></geometry>
+      <material name="alu"/>
+    </visual>
+    <!-- GPS pole -->
+    <visual>
+      <origin xyz="-0.8 0 ${deck_z + 0.3}"/>
+      <geometry><cylinder radius="0.02" length="0.6"/></geometry>
+      <material name="alu"/>
+    </visual>
+  </link>
+
+  <!-- ===== Pontoons + suspension struts ===== -->
+  <xacro:macro name="pontoon" params="side y">
+    <joint name="pontoon_${side}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="pontoon_${side}_link"/>
+      <origin xyz="0 ${y} 0"/>
+    </joint>
+    <link name="pontoon_${side}_link">
+      <inertial>
+        <mass value="5"/>
+        <inertia ixx="0.2" iyy="8" izz="8" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual>
+        <geometry><mesh filename="package://usv_description/meshes/pontoon.stl"/></geometry>
+        <material name="pontoon"/>
+      </visual>
+      <!-- seam stripe -->
+      <visual>
+        <origin xyz="-0.6 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="${hull_r + 0.004}" length="3.6"/></geometry>
+        <material name="pontoon"/>
+      </visual>
+      <collision>
+        <origin xyz="-0.15 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="${hull_r}" length="${hull_len}"/></geometry>
+      </collision>
+      <!-- struts from pontoon to deck frame -->
+      <visual>
+        <origin xyz="0.9 0 ${(deck_z + hull_r)/2}"/>
+        <geometry><cylinder radius="0.035" length="${deck_z - hull_r}"/></geometry>
+        <material name="alu"/>
+      </visual>
+      <visual>
+        <origin xyz="-1.1 0 ${(deck_z + hull_r)/2}"/>
+        <geometry><cylinder radius="0.035" length="${deck_z - hull_r}"/></geometry>
+        <material name="alu"/>
+      </visual>
+      <visual>
+        <origin xyz="-0.1 0 ${hull_r + 0.06}" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.03" length="2.3"/></geometry>
+        <material name="alu"/>
+      </visual>
+    </link>
+    <gazebo reference="pontoon_${side}_link">
+      <material>Gazebo/DarkGrey</material>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:pontoon side="left" y="${hull_y}"/>
+  <xacro:pontoon side="right" y="${-hull_y}"/>
+
+  <!-- ===== Electric outboard motors ===== -->
+  <xacro:macro name="outboard" params="side y">
+    <joint name="${side}_engine_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${side}_engine_link"/>
+      <origin xyz="${stern_x} ${y} 0"/>
+    </joint>
+    <link name="${side}_engine_link">
+      <inertial>
+        <mass value="8"/>
+        <inertia ixx="0.3" iyy="0.3" izz="0.1" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <!-- cowling -->
+      <visual>
+        <origin xyz="0 0 0.42"/>
+        <geometry><box size="0.32 0.26 0.34"/></geometry>
+        <material name="motor"/>
+      </visual>
+      <!-- shaft -->
+      <visual>
+        <origin xyz="0 0 0.0"/>
+        <geometry><box size="0.1 0.05 0.75"/></geometry>
+        <material name="motor"/>
+      </visual>
+      <!-- lower unit + skeg -->
+      <visual>
+        <origin xyz="0.02 0 -0.4"/>
+        <geometry><box size="0.3 0.07 0.1"/></geometry>
+        <material name="motor"/>
+      </visual>
+      <visual>
+        <origin xyz="0.02 0 -0.5"/>
+        <geometry><box size="0.2 0.02 0.12"/></geometry>
+        <material name="motor"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.1"/>
+        <geometry><box size="0.3 0.2 0.9"/></geometry>
+      </collision>
+    </link>
+    <gazebo reference="${side}_engine_link">
+      <material>Gazebo/Black</material>
+    </gazebo>
+
+    <joint name="${side}_propeller_joint" type="continuous">
+      <parent link="${side}_engine_link"/>
+      <child link="${side}_propeller_link"/>
+      <origin xyz="-0.17 0 -0.4"/>
+      <axis xyz="1 0 0"/>
+      <dynamics damping="0.05" friction="0.0"/>
+    </joint>
+    <link name="${side}_propeller_link">
+      <inertial>
+        <mass value="0.5"/>
+        <inertia ixx="0.002" iyy="0.002" izz="0.002" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual>
+        <origin rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.035" length="0.08"/></geometry>
+        <material name="prop"/>
+      </visual>
+      <visual>
+        <origin rpy="0.3 0 0"/>
+        <geometry><box size="0.02 0.05 0.22"/></geometry>
+        <material name="prop"/>
+      </visual>
+      <visual>
+        <origin rpy="${0.3 + 2*pi/3} 0 0"/>
+        <geometry><box size="0.02 0.05 0.22"/></geometry>
+        <material name="prop"/>
+      </visual>
+      <visual>
+        <origin rpy="${0.3 + 4*pi/3} 0 0"/>
+        <geometry><box size="0.02 0.05 0.22"/></geometry>
+        <material name="prop"/>
+      </visual>
+    </link>
+    <gazebo reference="${side}_propeller_link">
+      <material>Gazebo/Gold</material>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:outboard side="left" y="${hull_y}"/>
+  <xacro:outboard side="right" y="${-hull_y}"/>
+
+  <gazebo reference="base_link">
+    <material>Gazebo/Grey</material>
+  </gazebo>
+
+  <!-- ===== Sensors ===== -->
+  <xacro:lidar_3d parent="base_link" name="lidar" xyz="0.6 0 ${deck_z + 1.05}" rpy="0 0 0"
+                  layers="$(arg lidar_layers)" samples="$(arg lidar_samples)" gpu="$(arg lidar_gpu)"/>
+  <xacro:rgb_camera parent="base_link" name="front_camera" xyz="1.0 0 ${deck_z + 0.25}" rpy="0 0.05 0"
+                    width="$(arg camera_width)" height="$(arg camera_height)"/>
+  <xacro:imu parent="base_link" name="imu" xyz="-0.3 0 ${deck_z + 0.35}"/>
+  <xacro:gps parent="base_link" name="gps" xyz="-0.8 0 ${deck_z + 0.62}"/>
+
+  <!-- Third-person view for recording, aimed just ahead of the bow. Rigid to the
+       hull, so it pitches and rolls with the sea rather than gliding over it. -->
+  <xacro:if value="$(arg demo_camera)">
+    <!-- Aim at the vessel itself, a touch ahead of the mast. Aiming well in
+         front of the bow instead puts the hull in the corner of the frame. -->
+    <xacro:property name="cam_x" value="-8.5"/>
+    <xacro:property name="cam_y" value="-6.0"/>
+    <xacro:property name="cam_z" value="3.9"/>
+    <xacro:property name="aim_x" value="1.5"/>
+    <xacro:property name="aim_z" value="0.6"/>
+    <xacro:property name="cam_dx" value="${aim_x - cam_x}"/>
+    <xacro:property name="cam_dy" value="${-cam_y}"/>
+    <xacro:chase_camera parent="base_link" name="chase_camera"
+                        xyz="${cam_x} ${cam_y} ${cam_z}"
+                        rpy="0 ${atan2(cam_z - aim_z, sqrt(cam_dx**2 + cam_dy**2))} ${atan2(cam_dy, cam_dx)}"/>
+  </xacro:if>
+
+  <!-- ===== Gazebo plugins ===== -->
+  <gazebo>
+    <plugin name="usv_dynamics" filename="libusv_dynamics_plugin.so">
+      <ros><namespace>/usv</namespace></ros>
+      <link_name>base_link</link_name>
+      <ocean_model>ocean</ocean_model>
+      <water_density>1025</water_density>
+      <hull><offset>-0.15 ${hull_y} 0</offset><length>${hull_len}</length><radius>${hull_r}</radius><slices>12</slices></hull>
+      <hull><offset>-0.15 ${-hull_y} 0</offset><length>${hull_len}</length><radius>${hull_r}</radius><slices>12</slices></hull>
+      <heave_damping_linear>1200</heave_damping_linear>
+      <heave_damping_quadratic>300</heave_damping_quadratic>
+      <xU>51.3</xU><xUU>72.4</xUU>
+      <yV>40.0</yV><yVV>120.0</yVV>
+      <nR>400.0</nR><nRR>300.0</nRR>
+      <kP>80</kP><mQ>150</mQ>
+      <current>0.15 0.05 0</current>
+      <wind_speed>4.0</wind_speed>
+      <wind_direction>0.6</wind_direction>
+      <wind_gust_stddev>1.2</wind_gust_stddev>
+      <thruster>
+        <name>left</name>
+        <position>${stern_x - 0.17} ${hull_y} -0.4</position>
+        <max_forward>300</max_forward><max_reverse>120</max_reverse>
+        <time_constant>0.25</time_constant>
+        <propeller_joint>left_propeller_joint</propeller_joint>
+        <topic>thrusters/left/cmd</topic>
+      </thruster>
+      <thruster>
+        <name>right</name>
+        <position>${stern_x - 0.17} ${-hull_y} -0.4</position>
+        <max_forward>300</max_forward><max_reverse>120</max_reverse>
+        <time_constant>0.25</time_constant>
+        <propeller_joint>right_propeller_joint</propeller_joint>
+        <topic>thrusters/right/cmd</topic>
+      </thruster>
+    </plugin>
+
+    <plugin name="ground_truth" filename="libgazebo_ros_p3d.so">
+      <ros>
+        <namespace>/usv</namespace>
+        <remapping>odom:=ground_truth/odom</remapping>
+      </ros>
+      <body_name>base_link</body_name>
+      <frame_name>world</frame_name>
+      <update_rate>30</update_rate>
+    </plugin>
+
+    <plugin name="joint_states" filename="libgazebo_ros_joint_state_publisher.so">
+      <ros>
+        <namespace>/usv</namespace>
+        <remapping>~/out:=joint_states</remapping>
+      </ros>
+      <update_rate>30</update_rate>
+      <joint_name>left_propeller_joint</joint_name>
+      <joint_name>right_propeller_joint</joint_name>
+    </plugin>
+  </gazebo>
+</robot>

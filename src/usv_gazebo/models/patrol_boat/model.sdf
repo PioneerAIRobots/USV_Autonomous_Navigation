@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <!-- 8 m patrol/workboat that cruises a loop: a dynamic obstacle for the USV. -->
+  <model name="patrol_boat">
+    <link name="link">
+      <gravity>false</gravity>
+      <kinematic>true</kinematic>
+      <inertial><mass>4000</mass><inertia><ixx>3000</ixx><iyy>20000</iyy><izz>21000</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia></inertial>
+      <collision name="hull"><pose>0 0 0.2 0 0 0</pose><geometry><box><size>7 2.6 1.4</size></box></geometry></collision>
+      <collision name="bow"><pose>3.6 0 0.35 0 0 0.785398</pose><geometry><box><size>1.6 1.6 1.1</size></box></geometry></collision>
+      <collision name="cabin"><pose>-0.6 0 1.6 0 0 0</pose><geometry><box><size>2.8 2.0 1.6</size></box></geometry></collision>
+      <visual name="hull"><pose>0 0 0.2 0 0 0</pose><geometry><box><size>7 2.6 1.4</size></box></geometry>
+        <material><ambient>0.75 0.75 0.78 1</ambient><diffuse>0.9 0.9 0.92 1</diffuse><specular>0.4 0.4 0.4 1</specular></material></visual>
+      <visual name="bow"><pose>3.6 0 0.35 0 0 0.785398</pose><geometry><box><size>1.6 1.6 1.1</size></box></geometry>
+        <material><ambient>0.75 0.75 0.78 1</ambient><diffuse>0.9 0.9 0.92 1</diffuse></material></visual>
+      <visual name="boottop"><pose>0 0 -0.35 0 0 0</pose><geometry><box><size>7.02 2.62 0.3</size></box></geometry>
+        <material><ambient>0.05 0.1 0.25 1</ambient><diffuse>0.08 0.15 0.4 1</diffuse></material></visual>
+      <visual name="cabin"><pose>-0.6 0 1.6 0 0 0</pose><geometry><box><size>2.8 2.0 1.6</size></box></geometry>
+        <material><ambient>0.85 0.85 0.85 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse></material></visual>
+      <visual name="windows"><pose>0.82 0 1.85 0 0 0</pose><geometry><box><size>0.05 1.8 0.6</size></box></geometry>
+        <material><ambient>0.05 0.08 0.1 1</ambient><diffuse>0.1 0.15 0.2 1</diffuse><specular>0.8 0.8 0.8 1</specular></material></visual>
+      <visual name="stripe"><pose>0.5 0 0.6 0 0 0</pose><geometry><box><size>5 2.62 0.15</size></box></geometry>
+        <material><ambient>0.85 0.35 0.0 1</ambient><diffuse>1.0 0.45 0.0 1</diffuse></material></visual>
+      <visual name="mast"><pose>-0.8 0 2.9 0 0 0</pose><geometry><cylinder><radius>0.05</radius><length>1.2</length></cylinder></geometry>
+        <material><ambient>0.3 0.3 0.3 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material></visual>
+      <visual name="radar"><pose>-0.8 0 3.5 0 0 0</pose><geometry><box><size>0.25 1.2 0.12</size></box></geometry>
+        <material><ambient>0.2 0.2 0.2 1</ambient><diffuse>0.3 0.3 0.3 1</diffuse></material></visual>
+    </link>
+    <plugin name="path_follower" filename="libusv_path_follower_plugin.so">
+      <speed>1.6</speed>
+      <z_offset>0.15</z_offset>
+      <waypoints>110 -70  110 70  190 70  190 -70</waypoints>
+    </plugin>
+  </model>
+</sdf>

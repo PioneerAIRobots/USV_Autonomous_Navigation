@@ -1,0 +1,281 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Multi-layer 3D LiDAR. layers=32 models a Velodyne VLP-32C (-25..+15 deg),
+       layers=64 an Ouster OS1-64 (+-22.5 deg). Publishes sensor_msgs/PointCloud2. -->
+  <xacro:macro name="lidar_3d" params="parent name xyz rpy layers:=32 samples:=900 rate:=10 gpu:=false">
+    <xacro:if value="${int(layers) == 64}">
+      <xacro:property name="vmin" value="${-22.5*pi/180}"/>
+      <xacro:property name="vmax" value="${22.5*pi/180}"/>
+      <xacro:property name="rmax" value="120.0"/>
+    </xacro:if>
+    <xacro:unless value="${int(layers) == 64}">
+      <xacro:property name="vmin" value="${-25.0*pi/180}"/>
+      <xacro:property name="vmax" value="${15.0*pi/180}"/>
+      <xacro:property name="rmax" value="200.0"/>
+    </xacro:unless>
+
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${name}_link">
+      <inertial>
+        <mass value="0.9"/>
+        <inertia ixx="0.001" iyy="0.001" izz="0.001" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 -0.0115"/>
+        <geometry><cylinder radius="0.0515" length="0.072"/></geometry>
+        <material name="lidar_grey"><color rgba="0.55 0.55 0.58 1"/></material>
+      </visual>
+      <visual>
+        <origin xyz="0 0 0.006"/>
+        <geometry><cylinder radius="0.0525" length="0.024"/></geometry>
+        <material name="lidar_black"><color rgba="0.05 0.05 0.05 1"/></material>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="0.0515" length="0.08"/></geometry>
+      </collision>
+    </link>
+
+    <gazebo reference="${name}_link">
+      <material>Gazebo/DarkGrey</material>
+      <xacro:property name="stype" value="ray"/>
+      <xacro:if value="${gpu}"><xacro:property name="stype" value="gpu_ray"/></xacro:if>
+      <sensor type="${stype}" name="${name}">
+        <always_on>true</always_on>
+        <visualize>false</visualize>
+        <update_rate>${rate}</update_rate>
+        <ray>
+          <scan>
+            <horizontal>
+              <samples>${samples}</samples>
+              <resolution>1</resolution>
+              <min_angle>${-pi}</min_angle>
+              <max_angle>${pi}</max_angle>
+            </horizontal>
+            <vertical>
+              <samples>${layers}</samples>
+              <resolution>1</resolution>
+              <min_angle>${vmin}</min_angle>
+              <max_angle>${vmax}</max_angle>
+            </vertical>
+          </scan>
+          <range>
+            <min>0.6</min>
+            <max>${rmax}</max>
+            <resolution>0.01</resolution>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.02</stddev>
+          </noise>
+        </ray>
+        <plugin name="${name}_driver" filename="libgazebo_ros_ray_sensor.so">
+          <ros>
+            <namespace>/usv</namespace>
+            <remapping>~/out:=${name}/points</remapping>
+          </ros>
+          <output_type>sensor_msgs/PointCloud2</output_type>
+          <frame_name>${name}_link</frame_name>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- RGB camera (global shutter, 70 deg HFOV). -->
+  <xacro:macro name="rgb_camera" params="parent name xyz rpy width:=1280 height:=720 rate:=15">
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${name}_link">
+      <inertial>
+        <mass value="0.3"/>
+        <inertia ixx="0.0003" iyy="0.0003" izz="0.0003" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual>
+        <geometry><box size="0.07 0.12 0.07"/></geometry>
+        <material name="cam_black"><color rgba="0.08 0.08 0.08 1"/></material>
+      </visual>
+      <visual>
+        <origin xyz="0.04 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="0.025" length="0.02"/></geometry>
+        <material name="lens"><color rgba="0.1 0.15 0.25 1"/></material>
+      </visual>
+      <collision><geometry><box size="0.07 0.12 0.07"/></geometry></collision>
+    </link>
+    <joint name="${name}_optical_joint" type="fixed">
+      <parent link="${name}_link"/>
+      <child link="${name}_optical_link"/>
+      <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+    </joint>
+    <link name="${name}_optical_link"/>
+
+    <gazebo reference="${name}_link">
+      <material>Gazebo/Black</material>
+      <sensor type="camera" name="${name}">
+        <always_on>true</always_on>
+        <update_rate>${rate}</update_rate>
+        <camera>
+          <horizontal_fov>1.2217</horizontal_fov>
+          <image>
+            <width>${width}</width>
+            <height>${height}</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip><near>0.1</near><far>3000</far></clip>
+          <noise><type>gaussian</type><mean>0.0</mean><stddev>0.007</stddev></noise>
+        </camera>
+        <plugin name="${name}_driver" filename="libgazebo_ros_camera.so">
+          <ros><namespace>/usv</namespace></ros>
+          <camera_name>${name}</camera_name>
+          <frame_name>${name}_optical_link</frame_name>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- Third-person camera on a virtual boom, for recording the vessel from outside.
+       Off unless demo_camera:=true, so it costs the normal simulation nothing.
+
+       No collision and no visual: a box out here would be struck by buoys and the
+       patrol boat, and would appear in its own shot. The mass is token because the
+       fixed joint lumps this link into base_link - and the camera must NOT be called
+       "lidar", or the ocean's water_visual plugin would veto drawing the sea for it
+       exactly as it does for the GPU LiDAR. -->
+  <xacro:macro name="chase_camera" params="parent name xyz rpy fov:=1.0 width:=1280 height:=720 rate:=25">
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+    <link name="${name}_link">
+      <inertial>
+        <mass value="0.001"/>
+        <inertia ixx="1e-6" iyy="1e-6" izz="1e-6" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+    <joint name="${name}_optical_joint" type="fixed">
+      <parent link="${name}_link"/>
+      <child link="${name}_optical_link"/>
+      <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+    </joint>
+    <link name="${name}_optical_link"/>
+
+    <gazebo reference="${name}_link">
+      <sensor type="camera" name="${name}">
+        <always_on>true</always_on>
+        <update_rate>${rate}</update_rate>
+        <camera>
+          <horizontal_fov>${fov}</horizontal_fov>
+          <image>
+            <width>${width}</width>
+            <height>${height}</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip><near>0.1</near><far>3000</far></clip>
+        </camera>
+        <plugin name="${name}_driver" filename="libgazebo_ros_camera.so">
+          <ros><namespace>/usv</namespace></ros>
+          <camera_name>${name}</camera_name>
+          <frame_name>${name}_optical_link</frame_name>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- 9-axis IMU / AHRS (orientation referenced to the ENU world frame). -->
+  <xacro:macro name="imu" params="parent name xyz rate:=100">
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+      <origin xyz="${xyz}" rpy="0 0 0"/>
+    </joint>
+    <link name="${name}_link">
+      <inertial>
+        <mass value="0.1"/>
+        <inertia ixx="0.0001" iyy="0.0001" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual>
+        <geometry><box size="0.06 0.05 0.025"/></geometry>
+        <material name="imu_blue"><color rgba="0.1 0.2 0.6 1"/></material>
+      </visual>
+    </link>
+    <gazebo reference="${name}_link">
+      <material>Gazebo/Blue</material>
+      <sensor type="imu" name="${name}">
+        <always_on>true</always_on>
+        <update_rate>${rate}</update_rate>
+        <imu>
+          <angular_velocity>
+            <x><noise type="gaussian"><mean>0</mean><stddev>0.002</stddev><bias_mean>0.0005</bias_mean><bias_stddev>0.0001</bias_stddev></noise></x>
+            <y><noise type="gaussian"><mean>0</mean><stddev>0.002</stddev><bias_mean>0.0005</bias_mean><bias_stddev>0.0001</bias_stddev></noise></y>
+            <z><noise type="gaussian"><mean>0</mean><stddev>0.002</stddev><bias_mean>0.0005</bias_mean><bias_stddev>0.0001</bias_stddev></noise></z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev><bias_mean>0.01</bias_mean><bias_stddev>0.002</bias_stddev></noise></x>
+            <y><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev><bias_mean>0.01</bias_mean><bias_stddev>0.002</bias_stddev></noise></y>
+            <z><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev><bias_mean>0.01</bias_mean><bias_stddev>0.002</bias_stddev></noise></z>
+          </linear_acceleration>
+        </imu>
+        <plugin name="${name}_driver" filename="libgazebo_ros_imu_sensor.so">
+          <ros>
+            <namespace>/usv</namespace>
+            <remapping>~/out:=imu/data</remapping>
+          </ros>
+          <frame_name>${name}_link</frame_name>
+          <initial_orientation_as_reference>false</initial_orientation_as_reference>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- GNSS receiver with antenna puck. -->
+  <xacro:macro name="gps" params="parent name xyz rate:=10">
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}_link"/>
+      <origin xyz="${xyz}" rpy="0 0 0"/>
+    </joint>
+    <link name="${name}_link">
+      <inertial>
+        <mass value="0.2"/>
+        <inertia ixx="0.0001" iyy="0.0001" izz="0.0001" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+      <visual>
+        <geometry><cylinder radius="0.07" length="0.03"/></geometry>
+        <material name="gps_white"><color rgba="0.92 0.92 0.92 1"/></material>
+      </visual>
+    </link>
+    <gazebo reference="${name}_link">
+      <material>Gazebo/White</material>
+      <sensor type="gps" name="${name}">
+        <always_on>true</always_on>
+        <update_rate>${rate}</update_rate>
+        <gps>
+          <position_sensing>
+            <horizontal><noise type="gaussian"><mean>0</mean><stddev>0.15</stddev><bias_mean>0</bias_mean><bias_stddev>0.05</bias_stddev></noise></horizontal>
+            <vertical><noise type="gaussian"><mean>0</mean><stddev>0.3</stddev></noise></vertical>
+          </position_sensing>
+          <velocity_sensing>
+            <horizontal><noise type="gaussian"><mean>0</mean><stddev>0.03</stddev></noise></horizontal>
+            <vertical><noise type="gaussian"><mean>0</mean><stddev>0.05</stddev></noise></vertical>
+          </velocity_sensing>
+        </gps>
+        <plugin name="${name}_driver" filename="libgazebo_ros_gps_sensor.so">
+          <ros>
+            <namespace>/usv</namespace>
+            <remapping>~/out:=gps/fix</remapping>
+            <remapping>~/vel:=gps/vel</remapping>
+          </ros>
+          <frame_name>${name}_link</frame_name>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+</robot>
