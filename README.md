@@ -8,10 +8,18 @@
 
 ▶ **[Watch the full 130-second mission](docs/media/demo.mp4)** — standing start, three buoy gates, two drifting hazards, a moving vessel, arrival on station. One take, no cuts, no operator input after the goal was given.
 
-| | |
-|---|---|
-| ![Cruising in sea state 3](docs/media/cruise.png) | ![Passing a moving vessel](docs/media/traffic.png) |
-| Underway in sea state 3 (Hs ≈ 0.7 m) | Holding the line past crewed traffic |
+### The same run, from inside the autonomy
+
+![Costmap, LiDAR returns and the planned path, live in RViz](docs/media/nav.gif)
+
+*Live RViz capture. Purple is the 8 m preferred clearance, magenta the 3.2 m hard keep-out, cyan the raw LiDAR returns, green the current A\* plan, orange the EKF heading. Every blob is a buoy or vessel the LiDAR found by itself — nothing is placed from a chart.*
+
+▶ **[Watch the full navigation view](docs/media/nav.mp4)**
+
+| | | |
+|---|---|---|
+| ![Cruising in sea state 3](docs/media/cruise.png) | ![Passing a moving vessel](docs/media/traffic.png) | ![Costmap and plan](docs/media/costmap.png) |
+| Underway in sea state 3 (Hs ≈ 0.7 m) | Holding the line past crewed traffic | Planning around what it detects |
 
 ---
 
@@ -116,9 +124,10 @@ The footage above is reproducible from a clean checkout:
 ```bash
 scripts/record_demo.sh            # 130 s mission -> docs/media/demo.mp4 + demo.gif
 scripts/record_demo.sh 60 /tmp/x  # shorter, somewhere else
+scripts/record_rviz.sh            # the autonomy view -> docs/media/nav.mp4 + nav.gif
 ```
 
-It runs headless on purpose. The Gazebo client is the most expensive thing in the scene and
+`record_demo.sh` runs headless on purpose. The Gazebo client is the most expensive thing in the scene and
 nothing in the recording needs it: the camera renders inside `gzserver`, so the footage is
 identical and the run keeps a real-time factor near 1.
 
@@ -133,6 +142,11 @@ A few details worth knowing if you adapt it:
 * Frames are timed from image header stamps, not the wall clock, and the finished file is
   retimed to the rate actually delivered — so a run at a real-time factor below 1 still plays
   at true speed.
+* `record_rviz.sh` cannot be headless, since RViz has to be on a display to be captured. It
+  grabs the RViz window by its X window id, not a rectangle of the screen, so it captures
+  nothing else you have open. Under WSLg that is also the only thing that works: every X
+  client gets its own Wayland surface, so grabbing the root window at those coordinates
+  returns pure black.
 
 Encoding needs no root and no system package:
 
