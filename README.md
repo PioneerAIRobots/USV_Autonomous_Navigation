@@ -2,19 +2,14 @@
 
 **A 4.9 m twin-hull uncrewed surface vessel that plans and drives itself across open water, on waves, around traffic.** ROS 2 Humble, Gazebo Classic 11, a GPU wave ocean, and a 3D-LiDAR navigation stack — end to end, in one workspace you can clone and run.
 
-![The USV holding its line past a moving patrol boat](docs/media/demo.gif)
+![The vessel and its autonomy, side by side](docs/media/sidebyside.gif)
 
-*Seven seconds of a 170 m autonomous transit: the vessel keeps its heading through sea state 3 while a crewed patrol boat crosses its track.*
+*The same instant from both sides. **Left:** the vessel routing past a buoy in sea state 3. **Right:** what it is thinking — purple is the 8 m preferred clearance, magenta the 3.2 m hard keep-out, cyan the raw LiDAR returns, green the live A\* plan bending around the hazard, orange the EKF heading, yellow the track behind. Every blob is something the LiDAR found by itself; nothing is placed from a chart.*
 
-▶ **[Watch the full 130-second mission](docs/media/demo.mp4)** — standing start, three buoy gates, two drifting hazards, a moving vessel, arrival on station. One take, no cuts, no operator input after the goal was given.
+▶ **[Watch the full mission, both views](docs/media/sidebyside.mp4)** — standing start, three buoy gates, three drifting hazards, a moving crewed vessel, arrival on station. One take, no cuts, no operator input after the goal was given.
 
-### The same run, from inside the autonomy
-
-![Costmap, LiDAR returns and the planned path, live in RViz](docs/media/nav.gif)
-
-*Live RViz capture. Purple is the 8 m preferred clearance, magenta the 3.2 m hard keep-out, cyan the raw LiDAR returns, green the current A\* plan, orange the EKF heading. Every blob is a buoy or vessel the LiDAR found by itself — nothing is placed from a chart.*
-
-▶ **[Watch the full navigation view](docs/media/nav.mp4)**
+Single views, if you want one or the other full-frame:
+[the vessel](docs/media/demo.mp4) · [the autonomy](docs/media/nav.mp4)
 
 | | | |
 |---|---|---|
@@ -124,8 +119,15 @@ The footage above is reproducible from a clean checkout:
 ```bash
 scripts/record_demo.sh            # 130 s mission -> docs/media/demo.mp4 + demo.gif
 scripts/record_demo.sh 60 /tmp/x  # shorter, somewhere else
-scripts/record_rviz.sh            # the autonomy view -> docs/media/nav.mp4 + nav.gif
+scripts/record_rviz.sh            # the autonomy view -> docs/media/nav.mp4
+scripts/record_sidebyside.sh      # both at once -> docs/media/sidebyside.mp4 + .gif
 ```
+
+`record_sidebyside.sh` records both views from **one** run rather than stacking two existing
+clips. Separate launches share the sea but not the timing, so the boat in one panel would not
+be where the plan in the other panel says it is — and a side-by-side is a claim that the two
+are the same moment. Both panels are paced by the wall clock, because a screen grab can be
+paced by nothing else, and both start and stop together.
 
 `record_demo.sh` runs headless on purpose. The Gazebo client is the most expensive thing in the scene and
 nothing in the recording needs it: the camera renders inside `gzserver`, so the footage is
@@ -173,5 +175,9 @@ Worth saying plainly, because anyone evaluating this will find them:
   navigation obstacle, not a hydrodynamic model.
 * **Obstacle detection is LiDAR only.** The camera is published and recorded but nothing in the
   navigation stack consumes it yet.
+* **The sea surface tiles visibly in the middle distance.** The ocean mesh is a uniform 2 m
+  grid only within ±200 m of the camera and grows geometrically beyond that, so the wave
+  displacement is undersampled out there and the foam breaks into squares. It is a rendering
+  artefact; the physics reads the same wave field everywhere.
 * **The evidence map is the whole world model** — there is no chart, no AIS, and no COLREGs
   reasoning. It avoids what it can see, by clearance, not by the rules of the road.

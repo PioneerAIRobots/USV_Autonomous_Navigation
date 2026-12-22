@@ -19,6 +19,7 @@ ffmpeg binary, so this needs no system package and no root:
 import argparse
 import os
 import sys
+import time
 
 import numpy as np
 import rclpy
@@ -62,7 +63,14 @@ class Recorder(Node):
         return 0.0 if self.first_stamp is None else self.stamp - self.first_stamp
 
     def on_image(self, msg):
-        self.stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        if self.args.wall_clock:
+            # For a side-by-side with a screen capture, both panels have to
+            # advance on the same clock. A screen grab can only be paced by
+            # the wall clock, so this one is too - otherwise, at any
+            # real-time factor below 1, the two drift apart as they play.
+            self.stamp = time.monotonic()
+        else:
+            self.stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         if self.first_stamp is None:
             self.first_stamp = self.stamp
             self.get_logger().info(
@@ -91,8 +99,9 @@ class Recorder(Node):
 
         if self.elapsed - self.last_report >= 10.0:
             self.last_report = self.elapsed
+            clock = 'wall' if self.args.wall_clock else 'sim'
             self.get_logger().info(
-                f'{self.elapsed:5.1f}s sim, {self.frames} frames')
+                f'{self.elapsed:5.1f}s {clock}, {self.frames} frames')
 
         if self.elapsed >= self.args.seconds:
             raise SystemExit(0)
@@ -101,9 +110,10 @@ class Recorder(Node):
         if self.writer is None:
             return
         self.writer.close()
+        clock = 'wall clock' if self.args.wall_clock else 'simulation'
         self.get_logger().info(
             f'wrote {self.frames} frames covering {self.elapsed:.1f}s '
-            f'of simulation to {self.args.out}')
+            f'of {clock} to {self.args.out}')
         self.retime()
 
     def retime(self):
@@ -156,6 +166,11 @@ def main():
                    help='x264 quality, lower is better (18 visually lossless)')
     p.add_argument('--stills', type=float, default=0.0,
                    help='also save a PNG every N simulation seconds')
+    p.add_argument('--wall-clock', action='store_true',
+                   help='time frames by the wall clock instead of the image '
+                        'stamps, so the clip lines up with a screen capture '
+                        'taken at the same moment; --seconds then counts '
+                        'wall-clock seconds')
     args = p.parse_args()
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
