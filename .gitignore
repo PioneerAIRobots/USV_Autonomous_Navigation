@@ -23,3 +23,6 @@ docs/media/.pal.png
 .idea/
 *.swp
 .DS_Store
+
+# Scratch notes, superseded by the README
+COMMANDS.txt
