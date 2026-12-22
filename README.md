@@ -164,20 +164,4 @@ python3 -m pip install --user imageio imageio-ffmpeg
 * World location (GPS origin): `<spherical_coordinates>` in `worlds/ocean.world`.
 * Navigation: `src/usv_bringup/config/navigator.yaml`.
 
-## Honest limits
 
-Worth saying plainly, because anyone evaluating this will find them:
-
-* **It is a simulation.** Nothing here has been run on hardware, and the hydrodynamics are a
-  credible model rather than a validated one for any specific hull.
-* **The crewed patrol boat is scenery with a draft of 0.35 m and no wake**, so it sits higher in
-  the water than a 7 m vessel should. It moves on waypoints and rides the wave field; it is a
-  navigation obstacle, not a hydrodynamic model.
-* **Obstacle detection is LiDAR only.** The camera is published and recorded but nothing in the
-  navigation stack consumes it yet.
-* **The sea surface tiles visibly in the middle distance.** The ocean mesh is a uniform 2 m
-  grid only within ±200 m of the camera and grows geometrically beyond that, so the wave
-  displacement is undersampled out there and the foam breaks into squares. It is a rendering
-  artefact; the physics reads the same wave field everywhere.
-* **The evidence map is the whole world model** — there is no chart, no AIS, and no COLREGs
-  reasoning. It avoids what it can see, by clearance, not by the rules of the road.
